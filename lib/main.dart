@@ -14,12 +14,25 @@ Future<void> main() async {
 class CommentApp extends StatelessWidget {
   const CommentApp({super.key});
 
+  static const Color primaryRed = Color(0xFFB71C1C);
+  static const Color offWhiteBg = Color(0xFFFAF8F6);
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Comment List',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: primaryRed,
+          primary: primaryRed,
+          surface: offWhiteBg,
+        ),
+        scaffoldBackgroundColor: offWhiteBg,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: primaryRed,
+          foregroundColor: Colors.white,
+          elevation: 1,
+        ),
         useMaterial3: true,
       ),
       home: const ChatScreen(),

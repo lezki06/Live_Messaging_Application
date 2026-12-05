@@ -10,6 +10,11 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  static const Color _primaryRed = Color(0xFFB71C1C);
+  static const Color _softRedBubble = Color(0xFFFDECEC);
+  static const Color _softRedBorder = Color(0xFFF2C6C6);
+  static const Color _neutralBorder = Color(0xFFE5DFDA);
+
   final TextEditingController _controller = TextEditingController();
   final CollectionReference<Map<String, dynamic>> _messagesRef =
       FirebaseFirestore.instance.collection('messages');
@@ -64,6 +69,10 @@ class _ChatScreenState extends State<ChatScreen> {
               child: const Text('Cancel'),
             ),
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _primaryRed,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () =>
                   Navigator.of(context).pop(nameController.text.trim()),
               child: const Text('Save'),
@@ -85,6 +94,64 @@ class _ChatScreenState extends State<ChatScreen> {
     return '$hh:$mm';
   }
 
+  Widget _buildMessageItem(Message message) {
+    final isMine = message.sender == _senderName;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Align(
+        alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: isMine ? _softRedBubble : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isMine ? _softRedBorder : _neutralBorder,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2, right: 10),
+                child: Icon(
+                  Icons.comment,
+                  size: 18,
+                  color: isMine ? _primaryRed : Colors.grey.shade600,
+                ),
+              ),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      message.text,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        color: Color(0xFF1F1F1F),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${message.sender} • ${_formatTime(message.createdAt)}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: isMine ? _primaryRed : Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -97,33 +164,69 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: const Text('Comment List'),
         actions: [
-          TextButton.icon(
-            onPressed: _changeUserName,
-            icon: const Icon(Icons.person),
-            label: Text(_senderName),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: OutlinedButton.icon(
+              onPressed: _changeUserName,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Colors.white70),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              ),
+              icon: const Icon(Icons.person, size: 18),
+              label: Text(_senderName),
+            ),
           ),
         ],
       ),
       body: Column(
         children: [
-          Padding(
+          Container(
             padding: const EdgeInsets.all(12.0),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                bottom: BorderSide(color: _neutralBorder),
+              ),
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _controller,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Enter a comment',
-                      border: OutlineInputBorder(),
+                      filled: true,
+                      fillColor: const Color(0xFFFAF8F6),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide:
+                            const BorderSide(color: _primaryRed, width: 1.6),
+                      ),
                     ),
                     onSubmitted: (_) => _sendMessage(),
                   ),
                 ),
                 const SizedBox(width: 8),
-                ElevatedButton(
+                ElevatedButton.icon(
                   onPressed: _isSending ? null : _sendMessage,
-                  child: const Text('Send'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryRed,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 15,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.send, size: 18),
+                  label: const Text('Send'),
                 ),
               ],
             ),
@@ -141,28 +244,39 @@ class _ChatScreenState extends State<ChatScreen> {
                 }
 
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(
+                    child: CircularProgressIndicator(color: _primaryRed),
+                  );
                 }
 
                 final docs = snapshot.data?.docs ?? [];
                 if (docs.isEmpty) {
-                  return const Center(
-                    child: Text('No messages yet. Say hello!'),
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.forum_outlined,
+                          size: 42,
+                          color: _primaryRed.withValues(alpha: 0.45),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'No messages yet. Say hello!',
+                          style: TextStyle(color: Colors.black54),
+                        ),
+                      ],
+                    ),
                   );
                 }
 
                 return ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   itemCount: docs.length,
                   reverse: true,
                   itemBuilder: (context, index) {
                     final message = Message.fromFirestore(docs[index]);
-                    return ListTile(
-                      leading: const Icon(Icons.comment),
-                      title: Text(message.text),
-                      subtitle: Text(
-                        '${message.sender} • ${_formatTime(message.createdAt)}',
-                      ),
-                    );
+                    return _buildMessageItem(message);
                   },
                 );
               },
