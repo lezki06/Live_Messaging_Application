@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1098462663020",
+    "project_id": "bim493-chat-cab94",
+    "storage_bucket": "bim493-chat-cab94.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1098462663020:android:074ba74beedb9aebb0a349",
+        "android_client_info": {
+          "package_name": "com.example.realtime_chat_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA5aNPi9n0P_DBT0-du74DwN38KJz2MaT8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
