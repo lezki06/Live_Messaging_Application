@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../models/message.dart';
@@ -19,7 +20,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final CollectionReference<Map<String, dynamic>> _messagesRef =
       FirebaseFirestore.instance.collection('messages');
 
-  String _senderName = 'User 1';
+  String _senderName = 'User ${Random().nextInt(900) + 100}';
   bool _isSending = false;
 
   Future<void> _sendMessage() async {
@@ -27,14 +28,16 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty || _isSending) return;
 
     setState(() => _isSending = true);
-    _controller.clear();
 
     try {
-      await _messagesRef.add({
-        'text': text,
-        'sender': _senderName,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      final message = Message(
+        id: '',
+        text: text,
+        sender: _senderName,
+        createdAt: DateTime.now(),
+      );
+      await _messagesRef.add(message.toFirestore());
+      _controller.clear();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -48,42 +51,15 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _changeUserName() async {
-    final nameController = TextEditingController(text: _senderName);
     final updated = await showDialog<String>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Your Name'),
-          content: TextField(
-            controller: nameController,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Display name',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryRed,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () =>
-                  Navigator.of(context).pop(nameController.text.trim()),
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
+      builder: (context) => _NameDialog(
+        initialName: _senderName,
+        primaryRed: _primaryRed,
+      ),
     );
-    nameController.dispose();
 
-    if (updated != null && updated.isNotEmpty) {
+    if (updated != null && updated.isNotEmpty && mounted) {
       setState(() => _senderName = updated);
     }
   }
@@ -284,6 +260,66 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _NameDialog extends StatefulWidget {
+  final String initialName;
+  final Color primaryRed;
+
+  const _NameDialog({
+    required this.initialName,
+    required this.primaryRed,
+  });
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final TextEditingController _nameController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Your Name'),
+      content: TextField(
+        controller: _nameController,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'Display name',
+          border: OutlineInputBorder(),
+        ),
+        onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: widget.primaryRed,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () =>
+              Navigator.of(context).pop(_nameController.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }
